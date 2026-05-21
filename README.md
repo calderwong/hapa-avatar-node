@@ -1,0 +1,187 @@
+# Hapa Avatar Node
+
+Hapa Avatar Node is a local-first Python/FastAPI service for expanding a single avatar seed into a Hapa avatar/phamiliar lineage: a base image, visual variants, pose derivatives, lineage metadata, and index-card bundle data.
+
+Truth status: this README separates verified repository facts from inferred ecosystem role. The code was inspected on 2026-05-21. Runtime health was not claimed until a smoke command is run in the local environment.
+
+## Verified repository facts
+
+- Language/runtime: Python package under `hapa_avatar_node/`.
+- Web/API framework: FastAPI plus Uvicorn (`requirements.txt`).
+- Default bind address: `127.0.0.1` via `HAPA_AVATAR_NODE_HOST`.
+- Default port in code: `8732` via `HAPA_AVATAR_NODE_PORT`.
+- Default upstream Z-Image/media endpoint: `http://127.0.0.1:8726`.
+- Local auth: bearer token generated or read from `.node_token`; `/health` is public, capability and `/v1/*` endpoints require bearer auth.
+- Runtime marker: `artifacts/runtime/hapa_avatar_node_runtime.json` is written when the FastAPI lifespan starts.
+- Output root: `media/avatars/<avatar_name>/`.
+- Primary generated artifacts: image files, `lineage.json`, and `index.card.yaml`.
+- Cheap verification command: `python -m compileall hapa_avatar_node`.
+- Self-test command exists, but full generation requires an upstream media/Z-Image token and reachable upstream service.
+
+## Inferred Hapa ecosystem role
+
+Inside the Hapa node ecosystem, this repo is the Avatar / Phamiliar embodiment node. It sits between the media-generation layer and the Hapa card/identity layers:
+
+- accepts avatar seed data and prompt intent;
+- delegates image generation to the upstream Hapa Media/Z-Image node;
+- records lineage/provenance for generated avatar assets;
+- emits card-compatible metadata for downstream library, registry, forge, or wiki surfaces.
+
+Related wiki anchors:
+
+- `../Hapa_Worldbuilding_Wiki/Nodes/Existing/hapa-avatar-node.md`
+- `../Hapa_Worldbuilding_Wiki/Nodes/Proposed/Media-Generation-Node.md`
+- `../Hapa_Worldbuilding_Wiki/Nodes/Proposed/Phamiliars-Companion-Node.md`
+- `../Hapa_Worldbuilding_Wiki/Nodes/Proposed/Name-Card-Identity-Node.md`
+- `../Hapa_Worldbuilding_Wiki/Cards/Index of Cards.md`
+
+## Install
+
+```bash
+cd /Users/calderwong/Desktop/hapa-avatar-node
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Configuration
+
+```bash
+# Local service
+export HAPA_AVATAR_NODE_HOST=127.0.0.1
+export HAPA_AVATAR_NODE_PORT=8732
+export HAPA_AVATAR_NODE_TOKEN=<local-avatar-node-token>   # optional; generated into .node_token if unset
+
+# Upstream Hapa Media / Z-Image node
+export HAPA_AVATAR_UPSTREAM_BASE_URL=http://127.0.0.1:8726
+export HAPA_AVATAR_UPSTREAM_TOKEN=<upstream-media-node-token>
+
+# Compatibility env names accepted by config.py
+export HAPA_MEDIA_HUB_BASE_URL=http://127.0.0.1:8726
+export HAPA_MEDIA_HUB_TOKEN=<upstream-media-node-token>
+export HAPA_MEDIA_NODE_BASE_URL=http://127.0.0.1:8726
+export HAPA_MEDIA_NODE_TOKEN=<upstream-media-node-token>
+```
+
+Security notes:
+
+- The service is loopback-only by default.
+- `/health` is unauthenticated by design.
+- `/capabilities`, `/expand/avatar`, `/v1/expand/avatar`, `/status/{job_id}`, `/v1/status/{job_id}`, `/preview/{avatar_name}`, `/v1/preview/{avatar_name}`, `/export/{avatar_name}`, and `/v1/export/{avatar_name}` require `Authorization: Bearer <token>`.
+- Query-token auth is disabled by default and only enabled if `HAPA_AVATAR_ALLOW_QUERY_TOKEN` or `HAPA_AVATAR_NODE_ALLOW_QUERY_TOKEN` is truthy.
+- Do not commit `.node_token`, generated media, or runtime artifacts.
+
+## Run
+
+Start the local API server:
+
+```bash
+source .venv/bin/activate
+python -m hapa_avatar_node serve
+```
+
+Check the public health endpoint from another shell:
+
+```bash
+curl http://127.0.0.1:8732/health
+```
+
+Use the CLI against the running server:
+
+```bash
+python -m hapa_avatar_node --pretty health
+python -m hapa_avatar_node --pretty --token "$(cat .node_token)" capabilities
+```
+
+## API surface
+
+Public:
+
+- `GET /` redirects to FastAPI docs.
+- `GET /health` returns service name, version, host, port, and upstream base URL.
+
+Authenticated:
+
+- `GET /capabilities` reports node endpoints and attempts to read upstream capabilities.
+- `POST /expand/avatar` and `POST /v1/expand/avatar` start lineage expansion.
+- `GET /status/{job_id}` and `GET /v1/status/{job_id}` read async job state.
+- `GET /preview/{avatar_name}` and `GET /v1/preview/{avatar_name}` read generated lineage/card metadata.
+- `POST /export/{avatar_name}` and `POST /v1/export/{avatar_name}` currently return the same payload as preview.
+
+Example expansion request:
+
+```bash
+TOKEN="$(cat .node_token)"
+curl -sS \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "avatar_name": "aethel",
+    "base_prompt": "avatar portrait, full body, clean background, cinematic lighting",
+    "model": "z-image-turbo",
+    "steps": 2,
+    "width": 512,
+    "height": 512,
+    "async_mode": true
+  }' \
+  http://127.0.0.1:8732/v1/expand/avatar
+```
+
+## CLI commands
+
+```bash
+python -m hapa_avatar_node serve [--reload]
+python -m hapa_avatar_node health
+python -m hapa_avatar_node capabilities
+python -m hapa_avatar_node expand <avatar_name> [--base-prompt "..."] [--async]
+python -m hapa_avatar_node run-lineage <avatar_name> --base-prompt "..."
+python -m hapa_avatar_node preview <avatar_name>
+python -m hapa_avatar_node self-test [--full]
+```
+
+`self-test` writes `artifacts/self_test/avatar_self_test_<run_id>.json`. The cheap/non-image verification path is `python -m compileall hapa_avatar_node`; the generation self-test needs the upstream token and service.
+
+## Inputs and outputs
+
+Inputs accepted by the API/model layer:
+
+- `avatar_name` (required)
+- one of `base_prompt`, `base_image_asset_id`, or `base_image_base64`
+- model/generation controls: `model`, `negative_prompt`, `steps`, `seed`, `width`, `height`, `quantize`, `guidance`, `low_ram`, `image_strength`
+- optional custom `variants` and `poses`
+- `async_mode`, `timeout_seconds`, `poll_interval_seconds`
+
+Default lineage shape from code:
+
+- 7 style variants when `variants` is omitted;
+- 9 poses per variant when `poses` is omitted;
+- base plus variant plus pose metadata in `lineage.json`;
+- card bundle data in `index.card.yaml` (currently written as JSON-formatted text at that path).
+
+Output layout:
+
+```text
+media/avatars/<avatar_name>/
+  base.<png|jpg|webp|img>
+  variant_<variant_id>_<slug>.<ext>
+  variant_<variant_id>_p_<pose_id>_<pose_slug>.<ext>
+  lineage.json
+  index.card.yaml
+```
+
+## Local documentation map
+
+- `avatar_lineage_node_surface_spec.md` — broader UI/node surface concept.
+- `zimage_lineage_pipeline.md` — pipeline intent for avatar-to-phamiliar expansion.
+- `hapa_card_prompting_protocol.md` — prompt quality guidance for card imagery.
+- `hapa_protocol_zimage_prompts.md` — Z-Image prompt patterns for Hapa UI/card imagery.
+- `GRAVITY_PROTOCOL_README.md` — Gravity UI protocol background.
+- `CAMPFIRE.md` — operator-facing node handoff and current truth map.
+
+## License and attribution
+
+Project-level license: MIT, copyright Hapa.ai / Calder Wong.
+
+Contributors may also opt into Bananas work-contribution tracking for attribution. Bananas is an attribution/accounting layer for recognizing contributions; it does not replace the MIT license grant unless a separate written agreement says otherwise.
+
+Third-party dependencies keep their own licenses. Do not remove upstream notices from vendored or installed packages.
