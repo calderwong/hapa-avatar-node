@@ -4,6 +4,12 @@ Hapa Avatar Node is a local-first Python/FastAPI service for expanding a single 
 
 Truth status: this README separates verified repository facts from inferred ecosystem role. The code was inspected on 2026-05-21. Runtime health was not claimed until a smoke command is run in the local environment.
 
+**Ecosystem context for direct arrivals:** The avatar node is one piece of the creative pipeline. For the full constellation map, practical quickstart, architecture, and glossary, start at the **Hapa front door**:
+
+- `$HAPA_DESKTOP_ROOT/hapa/README.md`
+- `docs/NEW_AGENT_QUICKSTART.md` (recommended)
+- `docs/ECOSYSTEM_ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/BLACK_HORIZON_FLEET_OPERATOR_GUIDE.md`
+
 ## Verified repository facts
 
 - Language/runtime: Python package under `hapa_avatar_node/`.

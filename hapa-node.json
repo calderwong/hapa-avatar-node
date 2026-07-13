@@ -1,0 +1,18 @@
+{
+  "node_type": "hapa-avatar-node",
+  "canonical_id": "hapa-avatar-node",
+  "aliases": ["Hapa Avatar Node", "Avatar / Phamiliar Lineage Node"],
+  "display_name": "Hapa Avatar Node",
+  "owner": "Hapa",
+  "implementation_root": "${HAPA_NODE_ROOT}",
+  "use_case": "Expand avatar seeds into generated variants, pose derivatives, lineage records, and card-compatible exports.",
+  "default_port": 8732,
+  "auth_type": "loopback_bearer",
+  "launch_config": {"command": "python3 -m hapa_avatar_node serve", "cwd": "${HAPA_NODE_ROOT}"},
+  "capabilities": ["avatar-lineage", "image-variants", "pose-derivatives", "card-export"],
+  "endpoints": {"health": "/health", "capabilities": "/capabilities", "expand": "/v1/expand/avatar", "preview": "/v1/preview/{avatar_name}", "export": "/v1/export/{avatar_name}"},
+  "cli": {"command": "python3 -m hapa_avatar_node", "commands": ["serve", "health", "capabilities", "preview", "expand", "run-lineage", "self-test"]},
+  "ui": {"entry": "FastAPI docs / preview routes", "url": "http://127.0.0.1:8732/docs"},
+  "parity": {"api": true, "cli": true, "ui": true, "scope": "Generation needs a reachable, token-authenticated upstream media node; cheap local checks do not certify image generation."},
+  "docs": {"readme": "README.md", "agents": "AGENTS.md", "interfaces": "docs/INTERFACES.md"}
+}
