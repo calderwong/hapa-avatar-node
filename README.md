@@ -256,3 +256,5 @@ Avatar/phamiliar lineage prototype for generating, tracking, and exporting chara
 
 [Open the Hapa Node Atlas demo](https://calderwong.github.io/hapa-node-atlas/)
 <!-- HAPA_NODE_ATLAS_DEMO:END -->
+
+See the [source documentation index](docs/INDEX.md) for interfaces and ownership.
