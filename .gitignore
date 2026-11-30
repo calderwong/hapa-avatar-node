@@ -50,6 +50,7 @@ id_ed25519.*
 node_modules/
 dist/
 build/
+graphify-out/
 *.pyc
 *.sqlite-wal
 *.sqlite-shm
