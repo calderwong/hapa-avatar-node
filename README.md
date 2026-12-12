@@ -1,5 +1,7 @@
 # Hapa Avatar Node
 
+[Interface coverage and verification](docs/FEATURE_PARITY.md)
+
 Hapa Avatar Node is a local-first Python/FastAPI service for expanding a single avatar seed into a Hapa avatar/phamiliar lineage: a base image, visual variants, pose derivatives, lineage metadata, and index-card bundle data.
 
 Truth status: this README separates verified repository facts from inferred ecosystem role. The code was inspected on 2026-05-21. Runtime health was not claimed until a smoke command is run in the local environment.
