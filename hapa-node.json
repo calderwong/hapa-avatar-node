@@ -1,4 +1,7 @@
 {
+  "id": "hapa-avatar-node",
+  "name": "Hapa Avatar Node",
+  "intention": "Expand avatar seeds into generated variants, pose derivatives, lineage records, and card-compatible exports.",
   "node_type": "hapa-avatar-node",
   "canonical_id": "hapa-avatar-node",
   "aliases": ["Hapa Avatar Node", "Avatar / Phamiliar Lineage Node"],
